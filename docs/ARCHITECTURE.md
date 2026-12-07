@@ -1,0 +1,63 @@
+# Rootfix — Architecture
+
+An event-driven multi-agent system: live error logs in → root cause diagnosed →
+Jira ticket opened → validated GitHub PR drafted → human approves.
+
+```
+ apps ──HTTP──▶ ingest (FastAPI) ──▶ Kafka: logs.raw
+                                         │
+                                         ▼
+                              logparser (Go)  normalize · fingerprint · dedupe
+                                         │
+                                         ▼
+                                  Kafka: logs.parsed
+                                         │
+                                         ▼
+                        router: local SLM (llama.cpp, LoRA)  ── noise ──▶ drop / metrics
+                                         │ actionable
+                                         ▼
+                Kafka: incidents ──▶ Triage Agent (LangGraph)
+                                         │  GraphRAG: Neo4j (code/commit/incident graph)
+                                         │           + Qdrant (embeddings)
+                                         │  tools via MCP: github-mcp, jira-mcp
+                                         ▼  A2A delegate
+                                   Patch Agent (LangGraph)
+                                         │ draft patch → run tests in sandbox → loop
+                                         ▼
+                              Human approval (interrupt) ──▶ open PR + update Jira
+```
+
+## Components
+
+| Component | Tech | Status |
+|---|---|---|
+| Event ingestion | FastAPI + Kafka (Redpanda locally) | Phase 1 |
+| Log parsing / dedupe | Go (franz-go) | Phase 1 |
+| Demo target system | Small multi-service app with injectable bugs | Phase 2 |
+| Knowledge graph + vectors | Neo4j + Qdrant | Phase 3 |
+| MCP servers | Python MCP SDK: GitHub, Jira, graph-query | Phase 4 |
+| Agents | LangGraph (Triage, Patch), A2A between them | Phase 5 |
+| Frontier LLM | Claude (`claude-opus-5-5`) via the Anthropic SDK | Phase 5 |
+| SLM router | Qwen/Llama 3B–8B, LoRA (MLX on Apple Silicon) → GGUF Q4 → llama.cpp | Phase 6 |
+| Evals and observability | Golden bug set, DeepEval/RAGAS, Langfuse, MLflow, CI | Phase 7 |
+| Deploy | Docker → Kubernetes (kind locally) | Phase 8 |
+
+## Event contracts
+
+`logs.raw` (key = service)
+```json
+{"service":"orders","level":"ERROR","message":"...","timestamp":"RFC3339",
+ "trace_id":"optional","attrs":{}}
+```
+
+`logs.parsed` (key = fingerprint)
+```json
+{"fingerprint":"sha1","service":"orders","level":"ERROR","exc_type":"KeyError",
+ "template":"normalized message","frames":[{"file":"","line":0,"func":""}],
+ "sample":{...raw event...},"count":1,"first_seen":"","last_seen":"","kind":"first|rollup"}
+```
+
+## Design rules
+- Every claim in the README (cost, latency, accuracy) comes from a committed eval run.
+- Agents never push to a default branch; PR creation sits behind a human-approval interrupt.
+- MCP servers own credentials; agents see tools, not tokens.
