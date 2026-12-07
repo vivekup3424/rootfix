@@ -2,9 +2,11 @@
 """Send synthetic logs to the ingest API: noisy INFO lines plus a few repeating bugs.
 
 Usage: python3 scripts/loggen.py [--n 2000] [--url http://localhost:8000]
+       python3 scripts/loggen.py --n 500000 --dump events.ndjson   # write NDJSON, don't POST
 Standard library only.
 """
-import argparse, json, random, urllib.request, uuid
+import argparse, json, random, sys, time, urllib.request, uuid
+from datetime import datetime, timezone
 
 BUGS = [
     ("orders", 'Traceback (most recent call last):\n  File "/srv/orders/api.py", line 88, in create_order\n    reserve(item_id, qty)\n  File "/srv/orders/inventory_client.py", line {ln}, in reserve\n    return resp.json()["reserved_qty"]\nKeyError: \'reserved_qty\''),
@@ -26,8 +28,18 @@ def main():
     ap.add_argument("--n", type=int, default=2000)
     ap.add_argument("--batch", type=int, default=200)
     ap.add_argument("--url", default="http://localhost:8000")
+    ap.add_argument("--dump", metavar="FILE", help="write NDJSON (logs.raw contract) instead of POSTing; '-' for stdout")
     a = ap.parse_args()
-    sent = 0
+    if a.dump:
+        out = sys.stdout if a.dump == "-" else open(a.dump, "w")
+        now = datetime.now(timezone.utc).isoformat()
+        for _ in range(a.n):
+            e = event()
+            e.setdefault("trace_id", None)
+            out.write(json.dumps({**e, "timestamp": now, "attrs": {}}) + "\n")
+        out.flush()
+        return
+    sent, t0 = 0, time.perf_counter()
     while sent < a.n:
         k = min(a.batch, a.n - sent)
         body = json.dumps({"events": [event() for _ in range(k)]}).encode()
@@ -35,7 +47,8 @@ def main():
                                      headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req) as r:
             sent += json.load(r)["accepted"]
-    print(f"sent {sent} events ({len(BUGS)} distinct bugs, ~20% errors)")
+    dt = time.perf_counter() - t0
+    print(f"sent {sent} events ({len(BUGS)} distinct bugs, ~20% errors) in {dt:.2f}s = {sent/dt:,.0f} events/s")
 
 if __name__ == "__main__":
     main()

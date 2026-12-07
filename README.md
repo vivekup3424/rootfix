@@ -13,7 +13,9 @@ drafts a validated GitHub pull request that a human approves.
 make up          # Redpanda (Kafka), Neo4j, Qdrant, Postgres, ingest, logparser
 make loggen      # 2,000 synthetic events: 80% INFO noise, 3 repeating bugs
 make tail-parsed # deduplicated, fingerprinted error events
-make test
+make setup       # one-time: venv for the ingest tests
+make test        # Go + Python unit tests
+make e2e         # dedupe check + throughput benchmark (results: docs/ROADMAP.md)
 ```
 
 | Service | Port |
