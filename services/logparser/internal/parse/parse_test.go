@@ -2,6 +2,8 @@ package parse
 
 import (
 	"fmt"
+	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -51,6 +53,62 @@ func TestGoPanic(t *testing.T) {
 	p := Parse(RawEvent{Service: "inventory", Message: msg})
 	if p.ExcType != "panic" || len(p.Frames) != 2 || p.Frames[1].Func != "main.lookup" {
 		t.Fatalf("got %+v", p)
+	}
+}
+
+func fixture(t *testing.T, name string) string {
+	t.Helper()
+	b, err := os.ReadFile("testdata/" + name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// A real recovered panic (debug.Stack in a deferred func): the key frame must
+// be where it panicked, not the recovery path.
+func TestRecoveredGoPanic(t *testing.T) {
+	p := Parse(RawEvent{Service: "inventory", Level: "ERROR", Message: fixture(t, "go_recovered_panic.txt")})
+	f, ok := KeyFrame(p.Frames)
+	if !ok || f.Func != "main.(*Store).Lookup" || f.File != "shop/inventory/store.go" {
+		t.Fatalf("key frame = %+v", f)
+	}
+	for _, fr := range p.Frames {
+		if fr.Func == "runtime/debug.Stack" || fr.Func == "panic" {
+			t.Fatalf("recovery frame kept: %+v", fr)
+		}
+	}
+}
+
+// Real chained tracebacks from the same exception type raised at two call
+// sites must not share a fingerprint, and library frames must not be the key.
+func TestChainedPythonTracebacks(t *testing.T) {
+	inv := Parse(RawEvent{Service: "orders", Level: "ERROR", Message: fixture(t, "py_chained_inventory.txt")})
+	pay := Parse(RawEvent{Service: "orders", Level: "ERROR", Message: fixture(t, "py_chained_payments.txt")})
+	if inv.ExcType != "httpx.HTTPStatusError" {
+		t.Fatalf("exc_type = %q", inv.ExcType)
+	}
+	fi, _ := KeyFrame(inv.Frames)
+	fp, _ := KeyFrame(pay.Frames)
+	if fi.Func != "lookup_items" || fp.Func != "charge" || !fi.InApp {
+		t.Fatalf("key frames = %+v / %+v", fi, fp)
+	}
+	if inv.Fingerprint == pay.Fingerprint {
+		t.Fatal("different call sites share a fingerprint")
+	}
+	for _, fr := range inv.Frames {
+		if fr.Func == "receive" { // from the first traceback in the chain
+			t.Fatalf("frame from the earlier chained traceback kept: %+v", fr)
+		}
+	}
+}
+
+func TestFingerprintIgnoresCheckoutPath(t *testing.T) {
+	a := Parse(RawEvent{Service: "orders", Message: fmt.Sprintf(pyTrace, 12)})
+	moved := Parse(RawEvent{Service: "orders", Message: fmt.Sprintf(
+		strings.ReplaceAll(pyTrace, "/srv/orders/", "/home/ci/build/orders/"), 12)})
+	if a.Fingerprint != moved.Fingerprint {
+		t.Fatal("checkout location should not change fingerprint")
 	}
 }
 

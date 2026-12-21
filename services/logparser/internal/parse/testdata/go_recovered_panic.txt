@@ -1,0 +1,27 @@
+panic: runtime error: index out of range [2] with length 2
+
+goroutine 38 [running]:
+runtime/debug.Stack()
+	runtime/debug/stack.go:26 +0x64
+main.main.middleware.func2.1()
+	shop/inventory/main.go:123 +0x1a8
+panic({0x102c89ac0?, 0x279b9262e150?})
+	runtime/panic.go:860 +0x12c
+main.(*Store).Lookup(0x279b92624200, {0x279b92617998?, 0x2?, 0x1?})
+	shop/inventory/store.go:59 +0x390
+main.routes.func2({0x102cb23e8, 0x279b926581e0}, 0x279b92617a08?)
+	shop/inventory/main.go:67 +0x190
+net/http.HandlerFunc.ServeHTTP(0x279b9264e0c0?, {0x102cb23e8?, 0x279b926581e0?}, 0x102971428?)
+	net/http/server.go:2286 +0x38
+net/http.(*ServeMux).ServeHTTP(0x279b92617a68?, {0x102cb23e8, 0x279b926581e0}, 0x279b924c0140)
+	net/http/server.go:2828 +0x190
+main.main.middleware.func2({0x102cb24d8, 0x279b926703c0}, 0x279b924c0140)
+	shop/inventory/main.go:131 +0x10c
+net/http.HandlerFunc.ServeHTTP(0x0?, {0x102cb24d8?, 0x279b926703c0?}, 0x279b92617b50?)
+	net/http/server.go:2286 +0x38
+net/http.serverHandler.ServeHTTP({0x279b92554000?}, {0x102cb24d8?, 0x279b926703c0?}, 0x1?)
+	net/http/server.go:3311 +0xb0
+net/http.(*conn).serve(0x279b925ae510, {0x102cb2ac0, 0x279b92598240})
+	net/http/server.go:2073 +0x51c
+created by net/http.(*Server).Serve in goroutine 21
+	net/http/server.go:3464 +0x37c

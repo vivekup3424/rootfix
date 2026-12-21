@@ -22,9 +22,10 @@ type RawEvent struct {
 }
 
 type Frame struct {
-	File string `json:"file"`
-	Line int    `json:"line"`
-	Func string `json:"func"`
+	File  string `json:"file"`
+	Line  int    `json:"line"`
+	Func  string `json:"func"`
+	InApp bool   `json:"in_app"` // false for stdlib, runtime and third-party frames
 }
 
 // Parsed is the logs.parsed contract.
@@ -68,23 +69,75 @@ func Normalize(s string) string {
 	return strings.TrimSpace(reSpace.ReplaceAllString(s, " "))
 }
 
+const pyTraceHeader = "Traceback (most recent call last):"
+
 // Frames extracts stack frames (Python or Go), innermost last.
+//
+// Python: with chained exceptions ("During handling of the above exception..."),
+// only the last traceback is kept: it belongs to the exception that was raised.
+// Go: a recovered panic's stack starts with the recovery path (debug.Stack, the
+// deferred func, then panic(...)); only the frames below panic(...) are kept,
+// because that is where it panicked.
 func Frames(msg string) []Frame {
 	var out []Frame
-	for _, m := range pyFrame.FindAllStringSubmatch(msg, -1) {
-		line, _ := strconv.Atoi(m[2])
-		out = append(out, Frame{File: m[1], Line: line, Func: m[3]})
-	}
-	if len(out) > 0 {
-		return out
+	if i := strings.LastIndex(msg, pyTraceHeader); i >= 0 {
+		for _, m := range pyFrame.FindAllStringSubmatch(msg[i:], -1) {
+			line, _ := strconv.Atoi(m[2])
+			out = append(out, Frame{File: m[1], Line: line, Func: m[3], InApp: pyInApp(m[1])})
+		}
+		if len(out) > 0 {
+			return out
+		}
 	}
 	ms := goFrame.FindAllStringSubmatch(msg, -1)
+	for i, m := range ms {
+		if m[1] == "panic" {
+			ms = ms[i+1:]
+			break
+		}
+	}
 	// Go prints innermost first; reverse to match Python ordering.
 	for i := len(ms) - 1; i >= 0; i-- {
 		line, _ := strconv.Atoi(ms[i][3])
-		out = append(out, Frame{File: ms[i][2], Line: line, Func: ms[i][1]})
+		out = append(out, Frame{File: ms[i][2], Line: line, Func: ms[i][1], InApp: goInApp(ms[i][1], ms[i][2])})
 	}
 	return out
+}
+
+func pyInApp(file string) bool {
+	return !strings.HasPrefix(file, "<") &&
+		!strings.Contains(file, "/site-packages/") &&
+		!strings.Contains(file, "/dist-packages/") &&
+		!strings.Contains(file, "/lib/python")
+}
+
+func goInApp(fn, file string) bool {
+	return !strings.HasPrefix(fn, "runtime.") && !strings.HasPrefix(fn, "runtime/") &&
+		!strings.Contains(file, "/pkg/mod/") && !strings.Contains(file, "/go/src/")
+}
+
+// KeyFrame is the frame the fingerprint is keyed on: the innermost in-app
+// frame (where the app's own code failed), else the innermost frame.
+func KeyFrame(frames []Frame) (Frame, bool) {
+	for i := len(frames) - 1; i >= 0; i-- {
+		if frames[i].InApp {
+			return frames[i], true
+		}
+	}
+	if len(frames) == 0 {
+		return Frame{}, false
+	}
+	return frames[len(frames)-1], true
+}
+
+// pathTail keeps the last two path elements, so one bug fingerprints the same
+// whether the code runs from /srv, a laptop checkout or a container.
+func pathTail(file string) string {
+	parts := strings.Split(file, "/")
+	if len(parts) > 2 {
+		parts = parts[len(parts)-2:]
+	}
+	return strings.Join(parts, "/")
 }
 
 // Parse builds a Parsed event (count 1) from a raw event.
@@ -108,11 +161,11 @@ func Parse(ev RawEvent) Parsed {
 	b.WriteString(excType)
 	b.WriteByte('|')
 	b.WriteString(template)
-	if n := len(frames); n > 0 {
+	if f, ok := KeyFrame(frames); ok {
 		b.WriteByte('|')
-		b.WriteString(frames[n-1].File)
+		b.WriteString(pathTail(f.File))
 		b.WriteByte(':')
-		b.WriteString(frames[n-1].Func)
+		b.WriteString(f.Func)
 	}
 	sum := sha1.Sum([]byte(b.String()))
 
