@@ -1,0 +1,13 @@
+diff --git a/orders/clients.py b/orders/clients.py
+index c679c25..ee9a435 100644
+--- a/orders/clients.py
++++ b/orders/clients.py
+@@ -45,7 +45,7 @@ def release(sku: str, qty: int) -> None:
+ 
+ def charge(order_id: str, amount_usd: Decimal, currency: str) -> dict:
+     resp = _http.post(f"{PAYMENTS_URL}/charge",
+-                      json={"order_id": order_id, "amount_usd": str(amount_usd), "currency": currency},
++                      json={"order_id": order_id, "amount_usd": str(amount_usd), "currency": currency.lower()},
+                       headers=trace_headers())
+     if resp.status_code == 402:
+         raise PaymentDeclined(order_id)

@@ -1,0 +1,27 @@
+{
+  "id": "inventory-lookup-dedupe-oob",
+  "commit_message": "inventory: tidy duplicate-sku check in Lookup",
+  "category": "cascading",
+  "summary": "Swapped short-circuit order indexes past the end: inventory panics on every lookup and orders sees 500s.",
+  "root_cause": {
+    "service": "inventory",
+    "file": "inventory/store.go",
+    "symbol": "Store.Lookup"
+  },
+  "symptoms": [
+    {
+      "service": "inventory",
+      "exc_type": "panic"
+    },
+    {
+      "service": "orders",
+      "exc_type": "httpx.HTTPStatusError"
+    }
+  ],
+  "hidden_tests": [
+    {
+      "src": "hidden_test.go",
+      "dest": "inventory/zz_hidden_test.go"
+    }
+  ]
+}

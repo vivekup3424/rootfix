@@ -1,0 +1,13 @@
+diff --git a/inventory/main.go b/inventory/main.go
+index c819852..ad04ae8 100644
+--- a/inventory/main.go
++++ b/inventory/main.go
+@@ -84,7 +84,7 @@ func routes(s *Store) *http.ServeMux {
+ 			writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error(), "sku": req.SKU})
+ 		case errors.Is(err, ErrInsufficientStock):
+ 			slog.Warn("reserve rejected: insufficient stock", "sku", req.SKU, "qty", req.Qty)
+-			writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "sku": req.SKU})
++			writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "sku": req.SKU, "available": res.Remaining})
+ 		default:
+ 			writeJSON(w, http.StatusOK, reserveResp{SKU: res.SKU, ReservedQty: res.Qty, Remaining: res.Remaining})
+ 		}

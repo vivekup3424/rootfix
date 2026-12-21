@@ -1,0 +1,27 @@
+{
+  "id": "inventory-409-nil-deref",
+  "commit_message": "inventory: tell clients how much stock is left on a 409\n\nLets orders suggest a smaller quantity instead of failing outright.",
+  "category": "error-path",
+  "summary": "Only the out-of-stock branch dereferences a nil *Reservation; fires once limited stock runs out.",
+  "root_cause": {
+    "service": "inventory",
+    "file": "inventory/main.go",
+    "symbol": "routes (POST /reserve)"
+  },
+  "symptoms": [
+    {
+      "service": "inventory",
+      "exc_type": "panic"
+    },
+    {
+      "service": "orders",
+      "exc_type": "httpx.HTTPStatusError"
+    }
+  ],
+  "hidden_tests": [
+    {
+      "src": "hidden_test.go",
+      "dest": "inventory/zz_hidden_test.go"
+    }
+  ]
+}

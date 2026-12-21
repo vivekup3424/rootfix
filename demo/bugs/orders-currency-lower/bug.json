@@ -1,0 +1,27 @@
+{
+  "id": "orders-currency-lower",
+  "commit_message": "orders: send lowercase ISO currency codes to payments\n\nMatches what most payment APIs expect.",
+  "category": "cross-service",
+  "summary": "Consumer changes the request format; payments raises KeyError on the rates table, orders sees 500s.",
+  "root_cause": {
+    "service": "orders",
+    "file": "orders/clients.py",
+    "symbol": "charge"
+  },
+  "symptoms": [
+    {
+      "service": "payments",
+      "exc_type": "KeyError"
+    },
+    {
+      "service": "orders",
+      "exc_type": "httpx.HTTPStatusError"
+    }
+  ],
+  "hidden_tests": [
+    {
+      "src": "test_hidden.py",
+      "dest": "tests/test_zz_hidden.py"
+    }
+  ]
+}

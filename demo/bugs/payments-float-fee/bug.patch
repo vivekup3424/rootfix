@@ -1,0 +1,20 @@
+diff --git a/payments/fees.py b/payments/fees.py
+index 29474a1..24792b4 100644
+--- a/payments/fees.py
++++ b/payments/fees.py
+@@ -1,5 +1,6 @@
+ """Currency conversion and processing fees. All money is Decimal."""
+ 
++import os
+ from decimal import ROUND_HALF_UP, Decimal
+ 
+ CENT = Decimal("0.01")
+@@ -12,7 +13,7 @@ RATES: dict[str, Decimal] = {
+     "INR": Decimal("83.10"),
+ }
+ 
+-FEE_RATE = Decimal("0.029")
++FEE_RATE = float(os.getenv("PAYMENTS_FEE_RATE", "0.029"))
+ FEE_FIXED_USD = Decimal("0.30")
+ 
+ 

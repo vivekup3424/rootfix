@@ -1,0 +1,13 @@
+diff --git a/inventory/main.go b/inventory/main.go
+index c819852..ce83bf0 100644
+--- a/inventory/main.go
++++ b/inventory/main.go
+@@ -27,7 +27,7 @@ type qtyReq struct {
+ 
+ type reserveResp struct {
+ 	SKU         string `json:"sku"`
+-	ReservedQty int    `json:"reserved_qty"`
++	ReservedQty int    `json:"reserved"`
+ 	Remaining   int    `json:"remaining"`
+ }
+ 

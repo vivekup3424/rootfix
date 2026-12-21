@@ -1,0 +1,19 @@
+diff --git a/orders/coupons.py b/orders/coupons.py
+index 69836fc..e353955 100644
+--- a/orders/coupons.py
++++ b/orders/coupons.py
+@@ -28,13 +28,6 @@ COUPONS = {c.code: c for c in [
+ ]}
+ 
+ 
+-def find_coupon(code: str) -> Coupon | None:
+-    return COUPONS.get(code.strip().upper())
+-
+-
+ def apply_coupon(code: str, subtotal: Decimal) -> Decimal:
+     """Discount for code on subtotal; raises UnknownCoupon."""
+-    coupon = find_coupon(code)
+-    if coupon is None:
+-        raise UnknownCoupon(code)
+-    return coupon.discount(subtotal)
++    return COUPONS.get(code.strip().upper()).discount(subtotal)

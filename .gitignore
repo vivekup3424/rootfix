@@ -5,3 +5,4 @@ __pycache__/
 *.gguf
 models/
 .DS_Store
+.work/

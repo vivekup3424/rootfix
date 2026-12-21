@@ -1,0 +1,23 @@
+{
+  "id": "inventory-reserve-field-rename",
+  "commit_message": "inventory: rename reserved_qty to reserved in /reserve response\n\nThe _qty suffix is redundant: the field is always a quantity.",
+  "category": "cross-service",
+  "summary": "Producer renames a response field; the consumer (orders) raises KeyError.",
+  "root_cause": {
+    "service": "inventory",
+    "file": "inventory/main.go",
+    "symbol": "reserveResp"
+  },
+  "symptoms": [
+    {
+      "service": "orders",
+      "exc_type": "KeyError"
+    }
+  ],
+  "hidden_tests": [
+    {
+      "src": "hidden_test.go",
+      "dest": "inventory/zz_hidden_test.go"
+    }
+  ]
+}

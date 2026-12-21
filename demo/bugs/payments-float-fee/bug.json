@@ -1,0 +1,27 @@
+{
+  "id": "payments-float-fee",
+  "commit_message": "payments: make the processing fee rate configurable\n\nOps want to tune the rate per region without a deploy.",
+  "category": "single-service",
+  "summary": "Fee rate becomes a float; Decimal * float raises TypeError on every charge, orders sees 500s.",
+  "root_cause": {
+    "service": "payments",
+    "file": "payments/fees.py",
+    "symbol": "FEE_RATE"
+  },
+  "symptoms": [
+    {
+      "service": "payments",
+      "exc_type": "TypeError"
+    },
+    {
+      "service": "orders",
+      "exc_type": "httpx.HTTPStatusError"
+    }
+  ],
+  "hidden_tests": [
+    {
+      "src": "test_hidden.py",
+      "dest": "tests/test_zz_hidden.py"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+diff --git a/inventory/store.go b/inventory/store.go
+index 527cdfe..9607a04 100644
+--- a/inventory/store.go
++++ b/inventory/store.go
+@@ -56,7 +56,7 @@ func (s *Store) Lookup(skus []string) (found []Item, missing []string) {
+ 	defer s.mu.Unlock()
+ 	for i := range skus {
+ 		// Keep the last of each run of equal skus.
+-		if i == len(skus)-1 || skus[i] != skus[i+1] {
++		if skus[i] != skus[i+1] || i == len(skus)-1 {
+ 			if it, ok := s.items[skus[i]]; ok {
+ 				found = append(found, *it)
+ 			} else {

@@ -1,0 +1,23 @@
+{
+  "id": "orders-coupon-guard",
+  "commit_message": "orders: inline find_coupon into apply_coupon",
+  "category": "input-dependent",
+  "summary": "Refactor drops the None guard; only unknown coupon codes raise AttributeError.",
+  "root_cause": {
+    "service": "orders",
+    "file": "orders/coupons.py",
+    "symbol": "apply_coupon"
+  },
+  "symptoms": [
+    {
+      "service": "orders",
+      "exc_type": "AttributeError"
+    }
+  ],
+  "hidden_tests": [
+    {
+      "src": "test_hidden.py",
+      "dest": "tests/test_zz_hidden.py"
+    }
+  ]
+}
