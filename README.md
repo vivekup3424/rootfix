@@ -7,7 +7,7 @@ drafts a validated GitHub pull request that a human approves.
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
 
-## Quick start (Phase 1)
+## Quick start
 
 ```bash
 make up          # Redpanda (Kafka), Neo4j, Qdrant, Postgres, ingest, logparser
@@ -16,6 +16,16 @@ make tail-parsed # deduplicated, fingerprinted error events
 make setup       # one-time: venv for the ingest tests
 make test        # Go + Python unit tests
 make e2e         # dedupe check + throughput benchmark (results: docs/ROADMAP.md)
+```
+
+Demo target system (Phase 2): a 3-service shop with injectable bugs, see
+[demo/README.md](demo/README.md).
+
+```bash
+scripts/shop.py list                      # the bug catalog
+make demo-run BUG=orders-currency-lower   # run the shop with a bug, summarize its errors
+make demo-check                           # all bugs: symptoms + hidden-test grading
+make e2e-demo                             # through ingest -> Kafka -> logparser
 ```
 
 | Service | Port |

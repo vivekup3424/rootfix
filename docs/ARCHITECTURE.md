@@ -31,9 +31,9 @@ Jira ticket opened → validated GitHub PR drafted → human approves.
 
 | Component | Tech | Status |
 |---|---|---|
-| Event ingestion | FastAPI + Kafka (Redpanda locally) | Phase 1 |
-| Log parsing / dedupe | Go (franz-go) | Phase 1 |
-| Demo target system | Small multi-service app with injectable bugs | Phase 2 |
+| Event ingestion | FastAPI + Kafka (Redpanda locally) | ✅ Phase 1 |
+| Log parsing / dedupe | Go (franz-go) | ✅ Phase 1 |
+| Demo target system | 3-service shop (Go + FastAPI) with a 6-bug catalog and hidden-test grading (`demo/`) | ✅ Phase 2 |
 | Knowledge graph + vectors | Neo4j + Qdrant | Phase 3 |
 | MCP servers | Python MCP SDK: GitHub, Jira, graph-query | Phase 4 |
 | Agents | LangGraph (Triage, Patch), A2A between them | Phase 5 |
@@ -53,9 +53,15 @@ Jira ticket opened → validated GitHub PR drafted → human approves.
 `logs.parsed` (key = fingerprint)
 ```json
 {"fingerprint":"sha1","service":"orders","level":"ERROR","exc_type":"KeyError",
- "template":"normalized message","frames":[{"file":"","line":0,"func":""}],
+ "template":"normalized message","frames":[{"file":"","line":0,"func":"","in_app":true}],
  "sample":{...raw event...},"count":1,"first_seen":"","last_seen":"","kind":"first|rollup"}
 ```
+
+Fingerprint = sha1(service | exc_type | template | key frame), where the key
+frame is the innermost in-app frame (not stdlib, runtime or site-packages; Go
+stacks cut at `panic(...)`, Python chains reduced to the last traceback), as
+the last two path elements plus function name. Line numbers are excluded so a
+fingerprint survives unrelated edits.
 
 ## Design rules
 - Every claim in the README (cost, latency, accuracy) comes from a committed eval run.
