@@ -7,7 +7,7 @@ Each phase ends with something runnable and a measured result.
 | 0 | ✅ Skeleton, compose infra, docs | `make up` brings up Kafka (Redpanda), Neo4j, Qdrant, Postgres |
 | 1 | ✅ Ingest (FastAPI) → Kafka → Go logparser | Synthetic log flood is deduped to one fingerprint per bug; parser throughput benchmarked |
 | 2 | ✅ Demo target system + bug injector | 3 services; a script commits a known bug into a standalone git repo and produces real tracebacks. (Pushing it to its own GitHub repo moves to Phase 4, where github-mcp needs it.) |
-| 3 | Knowledge graph + vectors | Repo, commits, call graph, past incidents loaded into Neo4j; chunks in Qdrant; a multi-hop query works |
+| 3 | ✅ Knowledge graph + vectors | Repo, commits, call graph, past incidents loaded into Neo4j; chunks in Qdrant; a multi-hop query works |
 | 4 | MCP servers | github-mcp, jira-mcp, graph-mcp pass MCP contract tests |
 | 5 | Triage + Patch agents (LangGraph, A2A, Claude) | Injected bug → Jira ticket + draft PR with passing tests, after human approval |
 | 6 | SLM router | LoRA-tuned quantized model filters noise; cost/latency vs. all-frontier baseline measured |
@@ -72,3 +72,67 @@ Takeaways:
 - `orders-currency-lower` and `payments-float-fee` share orders' `charge` fingerprint, as they should (same symptom, same call site). Telling them apart takes the payments error on the same trace id.
 - Found and fixed a log-loss bug on the way: the Python shipper dropped its in-flight batch at shutdown, which hid the rare, late errors of the error-path bug.
 
+### Phase 3: knowledge graph + vectors (2026-12-23)
+Reproduce with `make kg-setup && make up && make kg-eval` (about 2 minutes). Raw output: `evals/results/phase3_retrieval.json`.
+
+What's indexed (`services/knowledge`): code structure at HEAD (functions, methods, closures, types, module variables; calls and uses; HTTP client calls joined to the handlers that serve them), every commit with the symbols it changed, and past incidents with the commit that caused and the commit that fixed each. Message + diff per changed file, and every symbol's source, are embedded into Qdrant with `BAAI/bge-small-en-v1.5`, run locally.
+
+The question asked of it: **given one incident fingerprint, which commit caused it?** To make that non-trivial, `scripts/shop.py init BUG` now builds a 23-commit history: 11 feature commits (`demo/history/`), the other five bugs as past regressions each followed by its fix, the bug, then 1 to 3 unrelated commits. The final tree is unchanged, so the Phase 2 results above still hold (`make demo-check` and `make e2e-demo` re-run, all pass).
+
+Four rankers, on the 10 incident fingerprints the 6 bugs produce:
+
+| Ranker | How | hit@1 | hit@3 | MRR |
+|---|---|---|---|---|
+| recency | newest commit first | 0/10 | 7/10 | 0.36 |
+| vector-only | incident text vs. commit chunks in Qdrant | 0/10 | 5/10 | 0.27 |
+| **graph** | commits that changed code within 5 hops of the failing frames in Neo4j; score = 0.5^hops × 0.8^(commits since) | **5/10** | **9/10** | **0.72** |
+| graph + vector | reciprocal rank fusion of the two | 5/10 | 6/10 | 0.62 |
+
+The half that needs multi-hop reasoning, where the error surfaces in a different service from the commit that caused it:
+
+| Ranker | hit@1 | hit@3 | MRR |
+|---|---|---|---|
+| recency | 0/5 | 3/5 | 0.33 |
+| vector-only | 0/5 | 2/5 | 0.19 |
+| graph | 1/5 | 4/5 | 0.53 |
+| graph + vector | 2/5 | 2/5 | 0.49 |
+
+Rank of the bug commit among 23, per incident:
+
+| Bug | Incident | Root cause is | Hops | recency | vector | graph | graph + vector |
+|---|---|---|---|---|---|---|---|
+| inventory-409-nil-deref | orders: HTTPStatusError | another service | 2 | 2 | 3 | 1 | 1 |
+| inventory-409-nil-deref | inventory: panic | same service | 0 | 2 | 2 | 1 | 1 |
+| inventory-lookup-dedupe-oob | inventory: panic | same service | 0 | 3 | 9 | 1 | 4 |
+| inventory-lookup-dedupe-oob | orders: HTTPStatusError | another service | 3 | 3 | 20 | 2 | 10 |
+| inventory-reserve-field-rename | orders: KeyError | another service | 3 | 4 | 3 | 2 | 1 |
+| orders-coupon-guard | orders: AttributeError | same service | 0 | 2 | 2 | 1 | 1 |
+| orders-currency-lower | orders: HTTPStatusError | same service | 0 | 3 | 7 | 1 | 2 |
+| orders-currency-lower | payments: KeyError | another service | 3 | 3 | 5 | 2 | 4 |
+| payments-float-fee | payments: TypeError | same service | 1 | 4 | 2 | 2 | 1 |
+| payments-float-fee | orders: HTTPStatusError | another service | 4 | 4 | 19 | 6 | 11 |
+
+The multi-hop query, for `orders: KeyError: 'reserved_qty'` (the failing frame is in orders, the cause is a struct tag in inventory):
+
+```
+orders/clients.py::reserve -[CALLS_ENDPOINT]-> inventory POST /reserve <-[HANDLES]- inventory/main.go::routes.func3
+  -[USES]-> inventory/main.go::reserveResp <-[MODIFIES]- 4c247b5 inventory: rename reserved_qty to reserved in /reserve response
+```
+
+Cost: indexing one history (23 commits, 98 symbols, 142 chunks) takes 1.2 s to extract, 0.1 s to load Neo4j and 2.9 s to embed. A query takes 14 ms vector-only, 38 ms graph (medians).
+
+Takeaways:
+- The graph ranker puts the culprit in the top 3 for 9 of 10 incidents; vector-only manages 5, and is worse than "blame the newest commit". An error message shares few words with the diff that caused it, and the one commit containing every file (the initial import) is vector-only's top result for 6 of the 10 queries.
+- Fusing the two is worse than the graph alone (MRR 0.62 vs. 0.72): on the two inventory-lookup incidents and one payments-float-fee incident the vector ranks are 9, 20 and 19 and drag a graph rank of 1, 2 and 6 down. It lifts the culprit from 2nd to 1st in two cases (`KeyError: 'reserved_qty'` and the Decimal × float `TypeError`), both errors whose wording appears in the culprit's diff. Rank fusion with equal weights is the wrong combination; Phase 5 should let the graph pick the candidates and use text only to break ties.
+- The graph ranker's five misses have two causes. In three, a newer, unrelated commit sits nearer the failing frame ("payments: log declined charges" twice, the `[]`-instead-of-null change once). In the other two, including the rank-6 miss with the longest path (4 hops), the top suspect is the *fix* of a past bug in `orders/clients.py::charge`: recent, close, and no longer a change at all once paired with the commit it reverts.
+- The hop and age decays (0.5, 0.8) were fixed before the first run and not tuned. Across a 3×3 grid around them the graph ranker's MRR ranges 0.54 to 0.72 and hit@3 from 6/10 to 9/10; the low end is age decay 0.9 with hop decay 0.3, so the result depends on weighting recent commits fairly heavily.
+- Past incidents are loaded and linked (8 or 9 per history) and can be looked up by fingerprint or by text, but aren't used for ranking yet. The fingerprint lookup did find the earlier incident both times a fingerprint recurred: orders' `charge` 500, caused once by each of two different bugs, so the past cause there is a lead, not the answer.
+- This is 10 queries from 6 bugs on a 98-symbol repo whose history we wrote. It shows the pieces work and which way the comparison leans; the 50-bug golden set in Phase 7 is the measurement to trust.
+
+Known limits, in the order they'd probably pay off:
+- A bug and its later fix both rank as suspects although together they change nothing. History isn't revert-aware.
+- There's no deploy or onset time, so "recent" means commit order. Knowing when a fingerprint first appeared would cut the candidate list directly.
+- Calls are resolved by name, without types: a method call on an arbitrary object resolves only if the method name is unique in the repo. Go HTTP clients aren't detected, and a service is assumed to be a top-level directory whose callers name it `<SERVICE>_URL`.
+- Each commit's tree is extracted in full to map its changed lines to symbols. Fine at this size, wasteful on a large repo.
+- One repo at a time: `kg index` replaces the graph and the collection.
+- The embedding model is small and general-purpose; a code-specific one wasn't tried.

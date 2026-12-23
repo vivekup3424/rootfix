@@ -1,0 +1,522 @@
+{
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "requests_per_capture": 400,
+  "graph_params": {
+    "max_hops": 5,
+    "hop_decay": 0.5,
+    "age_decay": 0.8,
+    "rrf_k": 60
+  },
+  "summary": {
+    "all/recency": {
+      "n": 10,
+      "hit@1": 0,
+      "hit@3": 7,
+      "mrr": 0.358
+    },
+    "all/vector": {
+      "n": 10,
+      "hit@1": 0,
+      "hit@3": 5,
+      "mrr": 0.272
+    },
+    "all/graph": {
+      "n": 10,
+      "hit@1": 5,
+      "hit@3": 9,
+      "mrr": 0.717
+    },
+    "all/hybrid": {
+      "n": 10,
+      "hit@1": 5,
+      "hit@3": 6,
+      "mrr": 0.619
+    },
+    "root cause in another service/recency": {
+      "n": 5,
+      "hit@1": 0,
+      "hit@3": 3,
+      "mrr": 0.333
+    },
+    "root cause in another service/vector": {
+      "n": 5,
+      "hit@1": 0,
+      "hit@3": 2,
+      "mrr": 0.194
+    },
+    "root cause in another service/graph": {
+      "n": 5,
+      "hit@1": 1,
+      "hit@3": 4,
+      "mrr": 0.533
+    },
+    "root cause in another service/hybrid": {
+      "n": 5,
+      "hit@1": 2,
+      "hit@3": 2,
+      "mrr": 0.488
+    },
+    "root cause in the same service/recency": {
+      "n": 5,
+      "hit@1": 0,
+      "hit@3": 4,
+      "mrr": 0.383
+    },
+    "root cause in the same service/vector": {
+      "n": 5,
+      "hit@1": 0,
+      "hit@3": 3,
+      "mrr": 0.351
+    },
+    "root cause in the same service/graph": {
+      "n": 5,
+      "hit@1": 4,
+      "hit@3": 5,
+      "mrr": 0.9
+    },
+    "root cause in the same service/hybrid": {
+      "n": 5,
+      "hit@1": 3,
+      "hit@3": 4,
+      "mrr": 0.75
+    }
+  },
+  "sensitivity": [
+    {
+      "hop_decay": 0.3,
+      "age_decay": 0.7,
+      "graph": {
+        "n": 10,
+        "hit@1": 5,
+        "hit@3": 9,
+        "mrr": 0.717
+      },
+      "hybrid": {
+        "n": 10,
+        "hit@1": 5,
+        "hit@3": 6,
+        "mrr": 0.614
+      }
+    },
+    {
+      "hop_decay": 0.3,
+      "age_decay": 0.8,
+      "graph": {
+        "n": 10,
+        "hit@1": 5,
+        "hit@3": 7,
+        "mrr": 0.661
+      },
+      "hybrid": {
+        "n": 10,
+        "hit@1": 4,
+        "hit@3": 5,
+        "mrr": 0.536
+      }
+    },
+    {
+      "hop_decay": 0.3,
+      "age_decay": 0.9,
+      "graph": {
+        "n": 10,
+        "hit@1": 4,
+        "hit@3": 6,
+        "mrr": 0.543
+      },
+      "hybrid": {
+        "n": 10,
+        "hit@1": 2,
+        "hit@3": 4,
+        "mrr": 0.378
+      }
+    },
+    {
+      "hop_decay": 0.5,
+      "age_decay": 0.7,
+      "graph": {
+        "n": 10,
+        "hit@1": 5,
+        "hit@3": 9,
+        "mrr": 0.687
+      },
+      "hybrid": {
+        "n": 10,
+        "hit@1": 5,
+        "hit@3": 8,
+        "mrr": 0.635
+      }
+    },
+    {
+      "hop_decay": 0.5,
+      "age_decay": 0.8,
+      "graph": {
+        "n": 10,
+        "hit@1": 5,
+        "hit@3": 9,
+        "mrr": 0.717
+      },
+      "hybrid": {
+        "n": 10,
+        "hit@1": 5,
+        "hit@3": 6,
+        "mrr": 0.619
+      }
+    },
+    {
+      "hop_decay": 0.5,
+      "age_decay": 0.9,
+      "graph": {
+        "n": 10,
+        "hit@1": 5,
+        "hit@3": 7,
+        "mrr": 0.65
+      },
+      "hybrid": {
+        "n": 10,
+        "hit@1": 3,
+        "hit@3": 5,
+        "mrr": 0.469
+      }
+    },
+    {
+      "hop_decay": 0.7,
+      "age_decay": 0.7,
+      "graph": {
+        "n": 10,
+        "hit@1": 5,
+        "hit@3": 9,
+        "mrr": 0.687
+      },
+      "hybrid": {
+        "n": 10,
+        "hit@1": 5,
+        "hit@3": 8,
+        "mrr": 0.652
+      }
+    },
+    {
+      "hop_decay": 0.7,
+      "age_decay": 0.8,
+      "graph": {
+        "n": 10,
+        "hit@1": 5,
+        "hit@3": 9,
+        "mrr": 0.687
+      },
+      "hybrid": {
+        "n": 10,
+        "hit@1": 5,
+        "hit@3": 8,
+        "mrr": 0.635
+      }
+    },
+    {
+      "hop_decay": 0.7,
+      "age_decay": 0.9,
+      "graph": {
+        "n": 10,
+        "hit@1": 5,
+        "hit@3": 9,
+        "mrr": 0.717
+      },
+      "hybrid": {
+        "n": 10,
+        "hit@1": 5,
+        "hit@3": 6,
+        "mrr": 0.614
+      }
+    }
+  ],
+  "queries": [
+    {
+      "bug": "inventory-409-nil-deref",
+      "category": "error-path",
+      "service": "orders",
+      "exc_type": "httpx.HTTPStatusError",
+      "headline": "httpx.HTTPStatusError: Server error '500 Internal Server Error' for url 'http://localhost:8101/reserve'",
+      "cross_service": true,
+      "commits": 23,
+      "bug_sha": "bacc8f88a56ceab4583d7d7e91629a95fdb9d88d",
+      "ranks": {
+        "recency": 2,
+        "vector": 3,
+        "graph": 1,
+        "hybrid": 1
+      },
+      "graph_evidence": "2 hops to inventory/main.go::routes.func3",
+      "hops": 2,
+      "path": [
+        "orders/clients.py::reserve",
+        "-[CALLS_ENDPOINT]->",
+        "inventory POST /reserve",
+        "<-[HANDLES]-",
+        "inventory/main.go::routes.func3",
+        "<-[MODIFIES]-",
+        "bacc8f8 inventory: tell clients how much stock is left on a 409"
+      ],
+      "same_fingerprint_past_incidents": []
+    },
+    {
+      "bug": "inventory-409-nil-deref",
+      "category": "error-path",
+      "service": "inventory",
+      "exc_type": "panic",
+      "headline": "panic: runtime error: invalid memory address or nil pointer dereference",
+      "cross_service": false,
+      "commits": 23,
+      "bug_sha": "bacc8f88a56ceab4583d7d7e91629a95fdb9d88d",
+      "ranks": {
+        "recency": 2,
+        "vector": 2,
+        "graph": 1,
+        "hybrid": 1
+      },
+      "graph_evidence": "0 hops to inventory/main.go::routes.func3",
+      "hops": 0,
+      "path": [
+        "inventory/main.go::routes.func3",
+        "<-[MODIFIES]-",
+        "bacc8f8 inventory: tell clients how much stock is left on a 409"
+      ],
+      "same_fingerprint_past_incidents": []
+    },
+    {
+      "bug": "inventory-lookup-dedupe-oob",
+      "category": "cascading",
+      "service": "inventory",
+      "exc_type": "panic",
+      "headline": "panic: runtime error: index out of range [3] with length 3",
+      "cross_service": false,
+      "commits": 23,
+      "bug_sha": "d8bafad40aa314d1be558d549c981189441806a2",
+      "ranks": {
+        "recency": 3,
+        "vector": 9,
+        "graph": 1,
+        "hybrid": 4
+      },
+      "graph_evidence": "0 hops to inventory/store.go::Store.Lookup",
+      "hops": 0,
+      "path": [
+        "inventory/store.go::Store.Lookup",
+        "<-[MODIFIES]-",
+        "d8bafad inventory: tidy duplicate-sku check in Lookup"
+      ],
+      "same_fingerprint_past_incidents": []
+    },
+    {
+      "bug": "inventory-lookup-dedupe-oob",
+      "category": "cascading",
+      "service": "orders",
+      "exc_type": "httpx.HTTPStatusError",
+      "headline": "httpx.HTTPStatusError: Server error '500 Internal Server Error' for url 'http://localhost:8101/items?skus=MN-404%2CKB-101%2CCB-505'",
+      "cross_service": true,
+      "commits": 23,
+      "bug_sha": "d8bafad40aa314d1be558d549c981189441806a2",
+      "ranks": {
+        "recency": 3,
+        "vector": 20,
+        "graph": 2,
+        "hybrid": 10
+      },
+      "graph_evidence": "3 hops to inventory/store.go::Store.Lookup",
+      "hops": 3,
+      "path": [
+        "orders/clients.py::lookup_items",
+        "-[CALLS_ENDPOINT]->",
+        "inventory GET /items",
+        "<-[HANDLES]-",
+        "inventory/main.go::routes.func2",
+        "-[CALLS]->",
+        "inventory/store.go::Store.Lookup",
+        "<-[MODIFIES]-",
+        "d8bafad inventory: tidy duplicate-sku check in Lookup"
+      ],
+      "same_fingerprint_past_incidents": []
+    },
+    {
+      "bug": "inventory-reserve-field-rename",
+      "category": "cross-service",
+      "service": "orders",
+      "exc_type": "KeyError",
+      "headline": "KeyError: 'reserved_qty'",
+      "cross_service": true,
+      "commits": 23,
+      "bug_sha": "4c247b5918bd084d244fe55725cdaf1baea4f147",
+      "ranks": {
+        "recency": 4,
+        "vector": 3,
+        "graph": 2,
+        "hybrid": 1
+      },
+      "graph_evidence": "3 hops to inventory/main.go::reserveResp",
+      "hops": 3,
+      "path": [
+        "orders/clients.py::reserve",
+        "-[CALLS_ENDPOINT]->",
+        "inventory POST /reserve",
+        "<-[HANDLES]-",
+        "inventory/main.go::routes.func3",
+        "-[USES]->",
+        "inventory/main.go::reserveResp",
+        "<-[MODIFIES]-",
+        "4c247b5 inventory: rename reserved_qty to reserved in /reserve response"
+      ],
+      "same_fingerprint_past_incidents": []
+    },
+    {
+      "bug": "orders-coupon-guard",
+      "category": "input-dependent",
+      "service": "orders",
+      "exc_type": "AttributeError",
+      "headline": "AttributeError: 'NoneType' object has no attribute 'discount'",
+      "cross_service": false,
+      "commits": 23,
+      "bug_sha": "e11e552155b443272f1decd6ee04c30213a29884",
+      "ranks": {
+        "recency": 2,
+        "vector": 2,
+        "graph": 1,
+        "hybrid": 1
+      },
+      "graph_evidence": "0 hops to orders/coupons.py::apply_coupon",
+      "hops": 0,
+      "path": [
+        "orders/coupons.py::apply_coupon",
+        "<-[MODIFIES]-",
+        "e11e552 orders: inline find_coupon into apply_coupon"
+      ],
+      "same_fingerprint_past_incidents": []
+    },
+    {
+      "bug": "orders-currency-lower",
+      "category": "cross-service",
+      "service": "orders",
+      "exc_type": "httpx.HTTPStatusError",
+      "headline": "httpx.HTTPStatusError: Server error '500 Internal Server Error' for url 'http://localhost:8103/charge'",
+      "cross_service": false,
+      "commits": 23,
+      "bug_sha": "1545647a2de9e34b87e91c3d5e22f2b9735d848d",
+      "ranks": {
+        "recency": 3,
+        "vector": 7,
+        "graph": 1,
+        "hybrid": 2
+      },
+      "graph_evidence": "0 hops to orders/clients.py::charge",
+      "hops": 0,
+      "path": [
+        "orders/clients.py::charge",
+        "<-[MODIFIES]-",
+        "1545647 orders: send lowercase ISO currency codes to payments"
+      ],
+      "same_fingerprint_past_incidents": [
+        "INC-5-2"
+      ]
+    },
+    {
+      "bug": "orders-currency-lower",
+      "category": "cross-service",
+      "service": "payments",
+      "exc_type": "KeyError",
+      "headline": "KeyError: 'inr'",
+      "cross_service": true,
+      "commits": 23,
+      "bug_sha": "1545647a2de9e34b87e91c3d5e22f2b9735d848d",
+      "ranks": {
+        "recency": 3,
+        "vector": 5,
+        "graph": 2,
+        "hybrid": 4
+      },
+      "graph_evidence": "3 hops to orders/clients.py::charge",
+      "hops": 3,
+      "path": [
+        "payments/fees.py::to_local",
+        "<-[CALLS]-",
+        "payments/main.py::charge",
+        "-[HANDLES]->",
+        "payments POST /charge",
+        "<-[CALLS_ENDPOINT]-",
+        "orders/clients.py::charge",
+        "<-[MODIFIES]-",
+        "1545647 orders: send lowercase ISO currency codes to payments"
+      ],
+      "same_fingerprint_past_incidents": []
+    },
+    {
+      "bug": "payments-float-fee",
+      "category": "single-service",
+      "service": "payments",
+      "exc_type": "TypeError",
+      "headline": "TypeError: unsupported operand type(s) for *: 'decimal.Decimal' and 'float'",
+      "cross_service": false,
+      "commits": 23,
+      "bug_sha": "54a1a756a3fa25eb81e95c493cff8259f6aa85f9",
+      "ranks": {
+        "recency": 4,
+        "vector": 2,
+        "graph": 2,
+        "hybrid": 1
+      },
+      "graph_evidence": "1 hops to payments/fees.py::FEE_RATE",
+      "hops": 1,
+      "path": [
+        "payments/fees.py::processing_fee",
+        "-[USES]->",
+        "payments/fees.py::FEE_RATE",
+        "<-[MODIFIES]-",
+        "54a1a75 payments: make the processing fee rate configurable"
+      ],
+      "same_fingerprint_past_incidents": []
+    },
+    {
+      "bug": "payments-float-fee",
+      "category": "single-service",
+      "service": "orders",
+      "exc_type": "httpx.HTTPStatusError",
+      "headline": "httpx.HTTPStatusError: Server error '500 Internal Server Error' for url 'http://localhost:8103/charge'",
+      "cross_service": true,
+      "commits": 23,
+      "bug_sha": "54a1a756a3fa25eb81e95c493cff8259f6aa85f9",
+      "ranks": {
+        "recency": 4,
+        "vector": 19,
+        "graph": 6,
+        "hybrid": 11
+      },
+      "graph_evidence": "4 hops to payments/fees.py::FEE_RATE",
+      "hops": 4,
+      "path": [
+        "orders/clients.py::charge",
+        "-[CALLS_ENDPOINT]->",
+        "payments POST /charge",
+        "<-[HANDLES]-",
+        "payments/main.py::charge",
+        "-[CALLS]->",
+        "payments/fees.py::processing_fee",
+        "-[USES]->",
+        "payments/fees.py::FEE_RATE",
+        "<-[MODIFIES]-",
+        "54a1a75 payments: make the processing fee rate configurable"
+      ],
+      "same_fingerprint_past_incidents": [
+        "INC-5-1"
+      ]
+    }
+  ],
+  "median_query_ms": {
+    "recency": 1.6,
+    "vector": 13.6,
+    "graph": 38.1,
+    "hybrid": 39.8
+  },
+  "index": {
+    "commits": 23,
+    "symbols": 98,
+    "chunks": 142,
+    "extract_s": 1.4,
+    "neo4j_s": 1.57,
+    "embed_s": 3.05
+  }
+}
