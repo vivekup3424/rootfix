@@ -6,3 +6,9 @@ __pycache__/
 models/
 .DS_Store
 .work/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.idea/
+.vscode/
+*.log
