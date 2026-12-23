@@ -1,0 +1,12 @@
+diff --git a/payments/main.py b/payments/main.py
+index d67e656..f254f84 100644
+--- a/payments/main.py
++++ b/payments/main.py
+@@ -28,6 +28,7 @@ class ChargeRequest(BaseModel):
+ @app.post("/charge")
+ def charge(req: ChargeRequest) -> dict:
+     if req.amount_usd > LIMIT_USD:
++        log.warning("charge declined for order %s: %s USD over limit", req.order_id, req.amount_usd)
+         raise HTTPException(status_code=402, detail={"status": "declined", "reason": "over limit"})
+     return {
+         "charge_id": f"ch_{uuid.uuid4().hex[:16]}",

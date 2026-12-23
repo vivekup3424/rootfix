@@ -1,0 +1,40 @@
+diff --git a/inventory/store.go b/inventory/store.go
+index be611f9..527cdfe 100644
+--- a/inventory/store.go
++++ b/inventory/store.go
+@@ -2,6 +2,7 @@ package main
+ 
+ import (
+ 	"errors"
++	"sort"
+ 	"sync"
+ )
+ 
+@@ -46,15 +47,21 @@ func NewStore() *Store {
+ 	return s
+ }
+ 
+-// Lookup returns the items for skus and the skus it doesn't know.
++// Lookup returns the items for skus (duplicates collapsed) and the skus it
++// doesn't know.
+ func (s *Store) Lookup(skus []string) (found []Item, missing []string) {
++	skus = append([]string(nil), skus...)
++	sort.Strings(skus)
+ 	s.mu.Lock()
+ 	defer s.mu.Unlock()
+-	for _, sku := range skus {
+-		if it, ok := s.items[sku]; ok {
+-			found = append(found, *it)
+-		} else {
+-			missing = append(missing, sku)
++	for i := range skus {
++		// Keep the last of each run of equal skus.
++		if i == len(skus)-1 || skus[i] != skus[i+1] {
++			if it, ok := s.items[skus[i]]; ok {
++				found = append(found, *it)
++			} else {
++				missing = append(missing, skus[i])
++			}
+ 		}
+ 	}
+ 	return found, missing

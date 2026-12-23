@@ -1,0 +1,13 @@
+diff --git a/orders/clients.py b/orders/clients.py
+index 944d88b..6d4ac34 100644
+--- a/orders/clients.py
++++ b/orders/clients.py
+@@ -10,7 +10,7 @@ from common.web import trace_headers
+ INVENTORY_URL = os.getenv("INVENTORY_URL", "http://localhost:8101")
+ PAYMENTS_URL = os.getenv("PAYMENTS_URL", "http://localhost:8103")
+ 
+-_http = httpx.Client()
++_http = httpx.Client(timeout=5)
+ 
+ 
+ class OutOfStock(Exception):

@@ -1,6 +1,7 @@
 {
   "id": "inventory-409-nil-deref",
   "commit_message": "inventory: tell clients how much stock is left on a 409\n\nLets orders suggest a smaller quantity instead of failing outright.",
+  "fix_message": "inventory: drop `available` from the 409 response\n\nres is nil when Reserve fails, so reading res.Remaining panicked.",
   "category": "error-path",
   "summary": "Only the out-of-stock branch dereferences a nil *Reservation; fires once limited stock runs out.",
   "root_cause": {

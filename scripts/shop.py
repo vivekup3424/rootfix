@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Run the demo shop, inject known bugs, and grade fixes. Standard library only.
 
-The shop source in demo/shop is copied to .work/shop as its own git repo. A bug
-is applied there as an ordinary-looking commit, so the culprit lives in history
-the way it would in a real codebase.
+The shop source in demo/shop is copied to .work/shop as its own git repo with a
+realistic history: the feature commits in demo/history, every other catalog bug
+as a past regression plus its fix, then BUG as an ordinary-looking commit with
+one to three unrelated commits on top. The culprit sits in history the way it
+would in a real codebase, and the final tree is always demo/shop (+ BUG).
 
-  shop.py init [BUG]          fresh .work/shop; with BUG, commit the bug on top
+  shop.py init [BUG] [--bare] fresh .work/shop; with BUG, the bug is in its history
+                              (--bare: just one base commit, plus the bug)
   shop.py up | down           start/stop the 3 services (logs: .work/logs/*.ndjson)
   shop.py traffic [-n N]      drive orders traffic
   shop.py run [BUG] [-n N]    init + up + traffic + down, then summarize errors
@@ -26,17 +29,19 @@ import subprocess
 import sys
 import time
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC, BUGS = ROOT / "demo" / "shop", ROOT / "demo" / "bugs"
+SRC, BUGS, HIST = ROOT / "demo" / "shop", ROOT / "demo" / "bugs", ROOT / "demo" / "history"
 WORK = ROOT / ".work"
 SHOP, LOGS, BIN, PIDS = WORK / "shop", WORK / "logs", WORK / "bin", WORK / "pids.json"
 VENV_PY = WORK / "venv" / "bin" / "python"
 PORTS = {"inventory": 8101, "orders": 8102, "payments": 8103}
-GIT_ENV = {"GIT_AUTHOR_NAME": "shop-dev", "GIT_AUTHOR_EMAIL": "dev@shop.example",
-           "GIT_COMMITTER_NAME": "shop-dev", "GIT_COMMITTER_EMAIL": "dev@shop.example"}
+STATE = WORK / "shop.json"  # which commits are the bug / past bugs and fixes; never inside the repo
+OWNERS = {"inventory": "marco", "orders": "anika", "payments": "priya"}
+HISTORY_START = datetime(2026, 9, 7, 9, 30, tzinfo=timezone.utc)
 # Same rule as the logparser: the last "XxxError: ..." / "panic: ..." line.
 EXC_LINE = re.compile(r"^([A-Za-z_][\w.]*(?:Error|Exception|Exit|Interrupt|Warning)|panic):\s?(.*)$", re.M)
 
@@ -61,25 +66,69 @@ def all_bugs() -> list[str]:
     return sorted(p.parent.name for p in BUGS.glob("*/bug.json"))
 
 
-def git(*args: str, check: bool = True):
-    return sh(["git", *args], cwd=SHOP, check=check, quiet=True, env=GIT_ENV)
+def git(*args: str, check: bool = True, author: str = "shop-dev", when: datetime | None = None):
+    env = {"GIT_AUTHOR_NAME": author, "GIT_AUTHOR_EMAIL": f"{author}@shop.example",
+           "GIT_COMMITTER_NAME": author, "GIT_COMMITTER_EMAIL": f"{author}@shop.example"}
+    if when:
+        env["GIT_AUTHOR_DATE"] = env["GIT_COMMITTER_DATE"] = when.strftime("%Y-%m-%dT%H:%M:%S+00:00")
+    return sh(["git", *args], cwd=SHOP, check=check, quiet=True, env=env)
+
+
+def state() -> dict:
+    return json.loads(STATE.read_text()) if STATE.exists() else {}
 
 
 # ---------------------------------------------------------------- init/inject
 
-def init(bug_id: str | None) -> None:
+def init(bug_id: str | None, bare: bool = False) -> None:
     down(quiet=True)
     shutil.rmtree(SHOP, ignore_errors=True)
     shutil.copytree(SRC, SHOP, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache", "*.ndjson"))
     git("init", "-q", "-b", "main")
-    git("add", "-A")
-    git("commit", "-q", "-m", "shop: inventory, orders and payments services")
+    history = [] if bare else json.loads((HIST / "history.json").read_text())
+    for h in reversed(history):  # un-apply the features, newest first, to get the base tree
+        git("apply", "-R", str(HIST / h["patch"]))
+
+    clock = [HISTORY_START, 0]
+
+    def commit(message: str, author: str, patch: Path | None = None, reverse: bool = False, days: int | None = None) -> str:
+        if patch:
+            git("apply", *(["-R"] if reverse else []), str(patch))
+        i = clock[1]
+        clock[0] += timedelta(days=(2, 1, 3, 1, 2)[i % 5] if days is None else days, hours=(i * 5) % 7 - 3)
+        clock[1] += 1
+        git("add", "-A")
+        git("commit", "-q", "-m", message, author=author, when=clock[0])
+        return git("rev-parse", "HEAD").stdout.strip()
+
+    commit("shop: inventory, orders and payments services", "marco", days=0)
+    st: dict = {"bug": bug_id, "bug_sha": None, "past": []}
+    before = [h for h in history if h["when"] == "before-bug"]
+    late = [h for h in history if h["when"] == "after-bug"]
+    for h in before:
+        commit(h["message"], h["author"], HIST / h["patch"])
+    if not bare:
+        for past in all_bugs():  # the other bugs: shipped, hit production, fixed
+            if past == bug_id:
+                continue
+            meta = bug_meta(past)
+            owner = OWNERS[meta["root_cause"]["service"]]
+            b = commit(meta["commit_message"], owner, BUGS / past / "bug.patch")
+            f = commit(meta["fix_message"], owner, BUGS / past / "bug.patch", reverse=True, days=1)
+            st["past"].append({"bug": past, "bug_sha": b, "fix_sha": f})
+    # Unrelated commits land on top of the bug before anyone notices it: 1 to 3 of them.
+    after = 1 + all_bugs().index(bug_id) % len(late) if bug_id and late else 0
+    for h in late[:len(late) - after]:
+        commit(h["message"], h["author"], HIST / h["patch"])
     if bug_id:
         meta = bug_meta(bug_id)
-        git("apply", "--index", str(BUGS / bug_id / "bug.patch"))
-        git("commit", "-q", "-m", meta["commit_message"])
-    head = git("log", "--oneline", "-1").stdout.strip()
-    print(f"{SHOP.relative_to(ROOT)} at {head}")
+        st["bug_sha"] = commit(meta["commit_message"], OWNERS[meta["root_cause"]["service"]], BUGS / bug_id / "bug.patch")
+    for h in late[len(late) - after:]:
+        commit(h["message"], h["author"], HIST / h["patch"])
+    STATE.write_text(json.dumps(st, indent=2) + "\n")
+    n = git("rev-list", "--count", "HEAD").stdout.strip()
+    where = f", bug at {st['bug_sha'][:7]} ({after} commits back)" if bug_id else ""
+    print(f"{SHOP.relative_to(ROOT)}: {n} commits{where}")
 
 
 # ---------------------------------------------------------------- up/down
@@ -248,7 +297,7 @@ def check(bug_ids: list[str], n: int, seed: int) -> bool:
         unexpected = [k for k in seen if k not in want]
         symptoms_ok = not missing and not unexpected
         buggy = grade(bug_id)
-        git("revert", "--no-edit", "HEAD")  # the reference fix
+        git("revert", "--no-edit", state()["bug_sha"])  # the reference fix
         fixed = grade(bug_id)
         ok = symptoms_ok and buggy["visible"] and not buggy["hidden"] and fixed["visible"] and fixed["hidden"]
         ok_all &= ok
@@ -273,7 +322,7 @@ def check(bug_ids: list[str], n: int, seed: int) -> bool:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("init"); p.add_argument("bug", nargs="?")
+    p = sub.add_parser("init"); p.add_argument("bug", nargs="?"); p.add_argument("--bare", action="store_true")
     sub.add_parser("up"); sub.add_parser("down"); sub.add_parser("list")
     for name in ("traffic", "run", "check"):
         p = sub.add_parser(name)
@@ -287,7 +336,7 @@ def main() -> None:
     a = ap.parse_args()
 
     if a.cmd == "init":
-        init(a.bug)
+        init(a.bug, a.bare)
     elif a.cmd == "up":
         up()
     elif a.cmd == "down":

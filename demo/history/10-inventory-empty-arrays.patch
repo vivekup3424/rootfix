@@ -1,0 +1,17 @@
+diff --git a/inventory/main.go b/inventory/main.go
+index 49d28e8..c819852 100644
+--- a/inventory/main.go
++++ b/inventory/main.go
+@@ -65,6 +65,12 @@ func routes(s *Store) *http.ServeMux {
+ 			}
+ 		}
+ 		found, missing := s.Lookup(skus)
++		if found == nil {
++			found = []Item{}
++		}
++		if missing == nil {
++			missing = []string{}
++		}
+ 		writeJSON(w, http.StatusOK, map[string]any{"items": found, "missing": missing})
+ 	})
+ 	mux.HandleFunc("POST /reserve", func(w http.ResponseWriter, r *http.Request) {

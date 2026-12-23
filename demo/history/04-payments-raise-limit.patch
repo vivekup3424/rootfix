@@ -1,0 +1,13 @@
+diff --git a/payments/main.py b/payments/main.py
+index 5312b34..d67e656 100644
+--- a/payments/main.py
++++ b/payments/main.py
+@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
+ from common.web import create_app
+ from payments import fees
+ 
+-LIMIT_USD = Decimal("1000.00")
++LIMIT_USD = Decimal("2500.00")
+ 
+ app, log = create_app("payments")
+ 

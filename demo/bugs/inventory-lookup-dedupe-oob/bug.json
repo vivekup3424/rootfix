@@ -1,6 +1,7 @@
 {
   "id": "inventory-lookup-dedupe-oob",
   "commit_message": "inventory: tidy duplicate-sku check in Lookup",
+  "fix_message": "inventory: fix index out of range in Lookup\n\nCheck the bound before comparing with the next sku.",
   "category": "cascading",
   "summary": "Swapped short-circuit order indexes past the end: inventory panics on every lookup and orders sees 500s.",
   "root_cause": {

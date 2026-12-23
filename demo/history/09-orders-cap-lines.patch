@@ -1,0 +1,19 @@
+diff --git a/orders/main.py b/orders/main.py
+index 367849b..b09fd6f 100644
+--- a/orders/main.py
++++ b/orders/main.py
+@@ -21,12 +21,12 @@ ORDERS: dict[str, dict] = {}
+ 
+ class Line(BaseModel):
+     sku: str = Field(min_length=1)
+-    qty: int = Field(gt=0)
++    qty: int = Field(gt=0, le=100)
+ 
+ 
+ class OrderRequest(BaseModel):
+     customer_id: str = Field(min_length=1)
+-    items: list[Line] = Field(min_length=1)
++    items: list[Line] = Field(min_length=1, max_length=20)
+     currency: Literal["USD", "EUR", "GBP", "INR"] = "USD"  # statement currency; prices are USD
+     coupon: str | None = None
+ 

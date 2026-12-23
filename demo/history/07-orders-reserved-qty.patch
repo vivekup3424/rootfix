@@ -1,0 +1,19 @@
+diff --git a/orders/clients.py b/orders/clients.py
+index 6d4ac34..c679c25 100644
+--- a/orders/clients.py
++++ b/orders/clients.py
+@@ -30,12 +30,12 @@ def lookup_items(skus: list[str]) -> tuple[dict[str, dict], list[str]]:
+ 
+ 
+ def reserve(sku: str, qty: int) -> int:
+-    """Reserve qty of sku."""
++    """Reserve qty of sku; returns the quantity reserved."""
+     resp = _http.post(f"{INVENTORY_URL}/reserve", json={"sku": sku, "qty": qty}, headers=trace_headers())
+     if resp.status_code == 409:
+         raise OutOfStock(sku)
+     resp.raise_for_status()
+-    return qty
++    return resp.json()["reserved_qty"]
+ 
+ 
+ def release(sku: str, qty: int) -> None:

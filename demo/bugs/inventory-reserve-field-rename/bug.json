@@ -1,6 +1,7 @@
 {
   "id": "inventory-reserve-field-rename",
   "commit_message": "inventory: rename reserved_qty to reserved in /reserve response\n\nThe _qty suffix is redundant: the field is always a quantity.",
+  "fix_message": "inventory: restore reserved_qty in the /reserve response\n\norders reads this field; the rename broke order creation.",
   "category": "cross-service",
   "summary": "Producer renames a response field; the consumer (orders) raises KeyError.",
   "root_cause": {

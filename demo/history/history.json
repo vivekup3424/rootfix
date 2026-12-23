@@ -1,0 +1,68 @@
+[
+  {
+    "patch": "01-inventory-limited-keycaps.patch",
+    "when": "before-bug",
+    "author": "marco",
+    "message": "inventory: add limited edition keycaps, 25 in stock"
+  },
+  {
+    "patch": "02-inventory-lookup-dedupe.patch",
+    "when": "before-bug",
+    "author": "marco",
+    "message": "inventory: collapse duplicate skus in Lookup\n\nAn order listing the same sku on two lines got the item back twice."
+  },
+  {
+    "patch": "03-inr-support.patch",
+    "when": "before-bug",
+    "author": "priya",
+    "message": "payments, orders: accept INR as a statement currency"
+  },
+  {
+    "patch": "04-payments-raise-limit.patch",
+    "when": "before-bug",
+    "author": "priya",
+    "message": "payments: raise the per-charge limit to 2500 USD"
+  },
+  {
+    "patch": "05-orders-http-timeout.patch",
+    "when": "before-bug",
+    "author": "priya",
+    "message": "orders: 5s timeout on inventory and payments calls\n\nA hung inventory call was holding order requests open indefinitely."
+  },
+  {
+    "patch": "06-inventory-remaining.patch",
+    "when": "before-bug",
+    "author": "marco",
+    "message": "inventory: include remaining stock in reserve and release responses"
+  },
+  {
+    "patch": "07-orders-reserved-qty.patch",
+    "when": "before-bug",
+    "author": "anika",
+    "message": "orders: use the reserved quantity inventory reports\n\nRead reserved_qty from the /reserve response instead of assuming the full\nquantity was reserved, so a release gives back exactly what was taken."
+  },
+  {
+    "patch": "08-orders-coupon-case.patch",
+    "when": "before-bug",
+    "author": "anika",
+    "message": "orders: accept coupon codes in any case\n\nSupport keeps seeing 'unknown coupon' for codes typed in lowercase."
+  },
+  {
+    "patch": "09-orders-cap-lines.patch",
+    "when": "after-bug",
+    "author": "anika",
+    "message": "orders: cap an order at 20 lines and 100 units per line"
+  },
+  {
+    "patch": "10-inventory-empty-arrays.patch",
+    "when": "after-bug",
+    "author": "marco",
+    "message": "inventory: return [] instead of null for empty items/missing\n\nA nil slice encodes as JSON null, which clients then have to special-case."
+  },
+  {
+    "patch": "11-payments-log-declined.patch",
+    "when": "after-bug",
+    "author": "priya",
+    "message": "payments: log declined charges\n\nSupport asked for the order id and amount when a charge is declined."
+  }
+]

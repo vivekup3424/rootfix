@@ -1,0 +1,25 @@
+diff --git a/inventory/store.go b/inventory/store.go
+index a0793a2..be611f9 100644
+--- a/inventory/store.go
++++ b/inventory/store.go
+@@ -38,6 +38,7 @@ func NewStore() *Store {
+ 		{"CB-505", "Braided cable", "9.99", 100000},
+ 		{"DK-606", "Standing desk", "449.00", 100000},
+ 		{"LT-707", "Desk lamp", "34.25", 100000},
++		{"LE-808", "Limited edition keycaps", "149.00", 25},
+ 	} {
+ 		it := it
+ 		s.items[it.SKU] = &it
+diff --git a/inventory/store_test.go b/inventory/store_test.go
+index 4c7ff49..82090f0 100644
+--- a/inventory/store_test.go
++++ b/inventory/store_test.go
+@@ -21,7 +21,7 @@ func TestReserveErrors(t *testing.T) {
+ 	if _, err := s.Reserve("NOPE", 1); !errors.Is(err, ErrUnknownSKU) {
+ 		t.Fatalf("want ErrUnknownSKU, got %v", err)
+ 	}
+-	if _, err := s.Reserve("KB-101", 100001); !errors.Is(err, ErrInsufficientStock) {
++	if _, err := s.Reserve("LE-808", 26); !errors.Is(err, ErrInsufficientStock) {
+ 		t.Fatalf("want ErrInsufficientStock, got %v", err)
+ 	}
+ }

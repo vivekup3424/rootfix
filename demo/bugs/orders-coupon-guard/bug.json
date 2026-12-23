@@ -1,6 +1,7 @@
 {
   "id": "orders-coupon-guard",
   "commit_message": "orders: inline find_coupon into apply_coupon",
+  "fix_message": "orders: restore find_coupon and its unknown-code check\n\nInlining it lost the None check, so unknown codes raised AttributeError.",
   "category": "input-dependent",
   "summary": "Refactor drops the None guard; only unknown coupon codes raise AttributeError.",
   "root_cause": {

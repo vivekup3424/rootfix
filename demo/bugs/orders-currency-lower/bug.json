@@ -1,6 +1,7 @@
 {
   "id": "orders-currency-lower",
   "commit_message": "orders: send lowercase ISO currency codes to payments\n\nMatches what most payment APIs expect.",
+  "fix_message": "orders: send upper-case currency codes to payments again\n\npayments keys its rate table on upper-case ISO codes.",
   "category": "cross-service",
   "summary": "Consumer changes the request format; payments raises KeyError on the rates table, orders sees 500s.",
   "root_cause": {

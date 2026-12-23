@@ -1,0 +1,37 @@
+diff --git a/orders/main.py b/orders/main.py
+index ec02c03..367849b 100644
+--- a/orders/main.py
++++ b/orders/main.py
+@@ -27,7 +27,7 @@ class Line(BaseModel):
+ class OrderRequest(BaseModel):
+     customer_id: str = Field(min_length=1)
+     items: list[Line] = Field(min_length=1)
+-    currency: Literal["USD", "EUR", "GBP"] = "USD"  # statement currency; prices are USD
++    currency: Literal["USD", "EUR", "GBP", "INR"] = "USD"  # statement currency; prices are USD
+     coupon: str | None = None
+ 
+ 
+diff --git a/payments/fees.py b/payments/fees.py
+index f6c6efa..29474a1 100644
+--- a/payments/fees.py
++++ b/payments/fees.py
+@@ -9,6 +9,7 @@ RATES: dict[str, Decimal] = {
+     "USD": Decimal("1"),
+     "EUR": Decimal("0.92"),
+     "GBP": Decimal("0.79"),
++    "INR": Decimal("83.10"),
+ }
+ 
+ FEE_RATE = Decimal("0.029")
+diff --git a/tests/test_payments.py b/tests/test_payments.py
+index 5175dda..229c117 100644
+--- a/tests/test_payments.py
++++ b/tests/test_payments.py
+@@ -10,6 +10,7 @@ client = TestClient(app)
+ 
+ def test_to_local():
+     assert fees.to_local(Decimal("10.00"), "EUR") == Decimal("9.20")
++    assert fees.to_local(Decimal("1.00"), "INR") == Decimal("83.10")
+ 
+ 
+ def test_charge_over_limit_is_declined():

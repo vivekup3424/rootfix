@@ -1,6 +1,7 @@
 {
   "id": "payments-float-fee",
   "commit_message": "payments: make the processing fee rate configurable\n\nOps want to tune the rate per region without a deploy.",
+  "fix_message": "payments: back out the configurable fee rate\n\nThe env value was parsed as a float, and Decimal * float raises TypeError\non every charge.",
   "category": "single-service",
   "summary": "Fee rate becomes a float; Decimal * float raises TypeError on every charge, orders sees 500s.",
   "root_cause": {

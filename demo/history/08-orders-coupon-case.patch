@@ -1,0 +1,26 @@
+diff --git a/orders/coupons.py b/orders/coupons.py
+index bf7a391..69836fc 100644
+--- a/orders/coupons.py
++++ b/orders/coupons.py
+@@ -29,7 +29,7 @@ COUPONS = {c.code: c for c in [
+ 
+ 
+ def find_coupon(code: str) -> Coupon | None:
+-    return COUPONS.get(code)
++    return COUPONS.get(code.strip().upper())
+ 
+ 
+ def apply_coupon(code: str, subtotal: Decimal) -> Decimal:
+diff --git a/tests/test_orders.py b/tests/test_orders.py
+index ac8801e..e03c2eb 100644
+--- a/tests/test_orders.py
++++ b/tests/test_orders.py
+@@ -10,7 +10,7 @@ CATALOG = {"KB-101": {"sku": "KB-101", "unit_price": "89.00"}, "CB-505": {"sku":
+ 
+ 
+ def test_coupon_discount_is_capped():
+-    assert coupons.apply_coupon("WELCOME10", Decimal("100.00")) == Decimal("10.00")
++    assert coupons.apply_coupon("welcome10", Decimal("100.00")) == Decimal("10.00")
+     assert coupons.apply_coupon("WELCOME10", Decimal("1000.00")) == Decimal("50.00")
+ 
+ 
