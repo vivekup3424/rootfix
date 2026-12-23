@@ -2,11 +2,15 @@
 // per distinct fingerprint of WARN+ events: count, service, the frame the
 // fingerprint was keyed on, and the template. For checking fingerprint quality
 // offline, without Kafka.
+//
+// With -json it prints each distinct fingerprint as a logs.parsed event instead
+// (the first occurrence, with count and last_seen over the whole input).
 package main
 
 import (
 	"bufio"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"os"
 	"sort"
@@ -21,6 +25,8 @@ type row struct {
 }
 
 func main() {
+	asJSON := flag.Bool("json", false, "print logs.parsed events, one per fingerprint")
+	flag.Parse()
 	rows := map[string]*row{}
 	sc := bufio.NewScanner(os.Stdin)
 	sc.Buffer(make([]byte, 1<<20), 16<<20)
@@ -37,6 +43,9 @@ func main() {
 		p := parse.Parse(ev)
 		if r, ok := rows[p.Fingerprint]; ok {
 			r.n++
+			if p.LastSeen.After(r.p.LastSeen) {
+				r.p.LastSeen = p.LastSeen
+			}
 		} else {
 			rows[p.Fingerprint] = &row{p, 1}
 		}
@@ -45,7 +54,20 @@ func main() {
 	for _, r := range rows {
 		out = append(out, r)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].n > out[j].n })
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].n != out[j].n {
+			return out[i].n > out[j].n
+		}
+		return out[i].p.Fingerprint < out[j].p.Fingerprint
+	})
+	if *asJSON {
+		enc := json.NewEncoder(os.Stdout)
+		for _, r := range out {
+			r.p.Count = r.n
+			_ = enc.Encode(r.p)
+		}
+		return
+	}
 	for _, r := range out {
 		key := "-"
 		if f, ok := parse.KeyFrame(r.p.Frames); ok {
